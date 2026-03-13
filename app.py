@@ -1,11 +1,11 @@
 from flask import Flask, render_template, request, send_file
 import os
-import aspose.words as aw  # For Office to PDF
-from PIL import Image      # For Images to PDF
+from PIL import Image
 
 app = Flask(__name__)
 UPLOAD_FOLDER = 'uploads'
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
 
 @app.route('/')
 def index():
@@ -13,31 +13,31 @@ def index():
 
 @app.route('/convert', methods=['POST'])
 def convert():
+    if 'file' not in request.files:
+        return "No file uploaded"
+    
     file = request.files['file']
-    if not file: return "No file uploaded"
+    if file.filename == '':
+        return "No selected file"
 
     filename = file.filename
     ext = filename.split('.')[-1].lower()
     input_path = os.path.join(UPLOAD_FOLDER, filename)
     file.save(input_path)
-    output_path = os.path.join(UPLOAD_FOLDER, "converted_file.pdf")
+    
+    output_filename = "converted_file.pdf"
+    output_path = os.path.join(UPLOAD_FOLDER, output_filename)
 
     try:
-        # 1. Office Files (DOCX, DOC, HTML) to PDF
-        if ext in ['docx', 'doc', 'txt', 'rtf']:
-            doc = aw.Document(input_path)
-            doc.save(output_path)
-        
-        # 2. Images (JPG, PNG) to PDF
-        elif ext in ['jpg', 'jpeg', 'png']:
+        # Image to PDF Conversion
+        if ext in ['jpg', 'jpeg', 'png']:
             img = Image.open(input_path)
             img_converted = img.convert('RGB')
             img_converted.save(output_path)
-            
+            return send_file(output_path, as_attachment=True)
         else:
-            return "Format not supported yet!"
-
-        return send_file(output_path, as_attachment=True)
+            return "Only Image to PDF is supported on this free server!"
+            
     except Exception as e:
         return f"Error: {str(e)}"
 
