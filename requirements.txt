@@ -1,4 +1,4 @@
 flask
-aspose-words
 Pillow
 gunicorn
+
